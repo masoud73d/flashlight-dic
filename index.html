@@ -115,7 +115,8 @@
           placeholder="پیام خود را به فارسی یا انگلیسی بنویسید... مثلاً: سلام یا SOS یا کمک 123"
           class="w-full rounded-2xl bg-slate-950/90 border border-slate-700/90 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-4 text-base text-white placeholder-slate-500 transition resize-y"
         ></textarea>
-        <p class="mt-2 text-[11px] leading-6 text-amber-300/80">برای ارسال واقعی، اجازهٔ دوربین لازم است. تصویر یا ویدئویی ضبط و ذخیره نمی‌شود؛ دوربین فقط برای کنترل LED استفاده می‌شود.</p>
+        <p class="mt-2 text-[11px] leading-6 text-amber-300/80">برای کنترل LED اجازهٔ دوربین لازم است؛ تصویر یا ویدئویی ضبط و ذخیره نمی‌شود. نور چشمک‌زن را به چشم یا صورت کسی نتابان و نزدیک افراد حساس به نور از آن استفاده نکن.</p>
+        <p class="mt-1 text-[11px] leading-6 text-slate-400">حروف فارسی با جدول توسعه‌یافتهٔ اختصاصی این برنامه رمزگذاری می‌شوند و با جدول استاندارد بین‌المللی انگلیسی یکسان نیستند.</p>
 
         <!-- تنظیم سرعت و گزینه‌های کمکی -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -123,20 +124,20 @@
             <div class="flex items-center justify-between text-xs sm:text-sm">
               <label for="wpmRange" class="font-semibold text-slate-200">سرعت ارسال (WPM)</label>
               <span id="wpmValue" class="font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-lg">
-                12 WPM
+                6 WPM
               </span>
             </div>
             <input
               id="wpmRange"
               type="range"
               min="5"
-              max="25"
-              value="12"
+              max="7"
+              value="6"
               class="w-full accent-amber-400 cursor-pointer"
             />
             <div class="flex justify-between text-[11px] text-slate-400 font-mono">
               <span id="dotDurationText">مدت نقطه: 100ms</span>
-              <span>کند (5) ← سریع (25)</span>
+              <span>کند (5) ← سریع (7)</span>
             </div>
           </div>
 
@@ -367,6 +368,7 @@
     let videoTrack = null;
     let torchSupported = false;
     let torchState = false;
+    let torchOperationQueue = Promise.resolve();
     let audioCtx = null;
     let activeOscillator = null;
     let activeGain = null;
@@ -439,7 +441,7 @@
      * محاسبه مدت زمان واحدهای مورس بر اساس سرعت WPM (استاندارد PARIS: نقطه = 1200ms / WPM)
      */
     function getTimingUnits() {
-      const wpm = Math.max(5, Math.min(25, parseInt(wpmRange.value, 10) || 12));
+      const wpm = Math.max(5, Math.min(7, parseInt(wpmRange.value, 10) || 6));
       const dotMs = Math.round(1200 / wpm);
       return {
         wpm,
@@ -598,31 +600,36 @@
     /**
      * روشن یا خاموش کردن چراغ قوه واقعی دستگاه در صورت پشتیبانی
      */
-    async function setCameraTorch(turnOn) {
-      if (turnOn) {
-        const track = await ensureTorchTrack();
-        if (!track || typeof track.applyConstraints !== 'function') return false;
-        try {
-          await track.applyConstraints({ advanced: [{ torch: true }] });
-          torchState = true;
-          torchSupported = true;
-          return true;
-        } catch (err) {
-          torchState = false;
-          console.warn('چراغ قوه سخت‌افزاری قابل کنترل نیست:', err);
-          return false;
+    function setCameraTorch(turnOn) {
+      const operation = async () => {
+        if (turnOn) {
+          const track = await ensureTorchTrack();
+          if (!track || typeof track.applyConstraints !== 'function') return false;
+          try {
+            await track.applyConstraints({ advanced: [{ torch: true }] });
+            torchState = true;
+            torchSupported = true;
+            return true;
+          } catch (err) {
+            torchState = false;
+            console.warn('چراغ قوه سخت‌افزاری قابل کنترل نیست:', err);
+            return false;
+          }
         }
-      }
 
-      if (videoTrack && videoTrack.readyState === 'live' && typeof videoTrack.applyConstraints === 'function') {
-        try {
-          await videoTrack.applyConstraints({ advanced: [{ torch: false }] });
-        } catch (err) {
-          console.warn('خطا در خاموش کردن چراغ قوه:', err);
+        if (videoTrack && videoTrack.readyState === 'live' && typeof videoTrack.applyConstraints === 'function') {
+          try {
+            await videoTrack.applyConstraints({ advanced: [{ torch: false }] });
+          } catch (err) {
+            console.warn('خطا در خاموش کردن چراغ قوه:', err);
+          }
         }
-      }
-      torchState = false;
-      return true;
+        torchState = false;
+        return true;
+      };
+      const result = torchOperationQueue.then(operation, operation);
+      torchOperationQueue = result.catch(() => {});
+      return result;
     }
 
     /**
@@ -752,6 +759,10 @@
       const activate = async () => {
         if (stopRequested || generation !== playbackGeneration) return;
         const enabled = await setCameraTorch(true);
+        if (generation !== playbackGeneration || stopRequested) {
+          await setCameraTorch(false);
+          return;
+        }
         if (!enabled) throw new Error('چراغ قوه واقعی روشن نشد؛ ارسال متوقف شد.');
         setVisualBeam(true, displaySym, pulseName);
         startBeepTone();
@@ -847,7 +858,10 @@
 
       try {
         const torchReady = await setCameraTorch(true);
-        if (generation !== playbackGeneration || stopRequested) return;
+        if (generation !== playbackGeneration || stopRequested) {
+          await releaseCamera();
+          return;
+        }
         if (!torchReady) {
           throw new Error('چراغ قوه واقعی در دسترس نیست یا مجوز دوربین داده نشده است. ارسال مجازی جایگزین ارسال سخت‌افزاری نمی‌شود.');
         }
@@ -1034,6 +1048,26 @@
     });
 
     // مقداردهی اولیه هنگام بارگذاری صفحه
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isPlaying) {
+        stopPlayback(true);
+        updateStatus('با خروج از صفحه، ارسال متوقف و چراغ قوه خاموش شد.', 'bg-rose-400');
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      stopBeepTone();
+      try {
+        if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
+          videoTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+        }
+      } catch (_) {}
+      if (videoStream) videoStream.getTracks().forEach(track => track.stop());
+      videoStream = null;
+      videoTrack = null;
+      torchState = false;
+    });
+
     updateSpeedLabels();
     syncControlButtons();
     messageInput.value = 'سلام';
