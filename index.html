@@ -811,7 +811,6 @@
       stopRequested = true;
       playbackGeneration++;
       resumeActivePulse = null;
-      isPlaying = false;
       isPaused = false;
       currentIndex = 0;
       stopBeepTone();
@@ -819,6 +818,7 @@
         if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
       } catch (_) {}
       await releaseCamera();
+      isPlaying = false;
       setVisualBeam(false, '• —', 'خاموش');
       syncControlButtons();
       if (resetVisual) renderMorsePreview(-1);
@@ -906,11 +906,12 @@
         if (generation !== playbackGeneration) return;
         const finishedNaturally = !stopRequested;
         stopRequested = false;
-        isPlaying = false;
         isPaused = false;
         resumeActivePulse = null;
         stopBeepTone();
         await releaseCamera();
+        if (generation !== playbackGeneration) return;
+        isPlaying = false;
         setVisualBeam(false, '• —', 'خاموش');
         syncControlButtons();
         renderMorsePreview(-1);
@@ -921,11 +922,12 @@
       } catch (err) {
         if (generation !== playbackGeneration) return;
         stopRequested = true;
-        isPlaying = false;
         isPaused = false;
         resumeActivePulse = null;
         stopBeepTone();
         await releaseCamera();
+        if (generation !== playbackGeneration) return;
+        isPlaying = false;
         setVisualBeam(false, '!', 'خطا');
         syncControlButtons();
         updateStatus(err.message || 'دسترسی به چراغ قوه برقرار نشد.', 'bg-rose-400');
