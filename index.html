@@ -400,6 +400,7 @@
         .replace(/[ك]/g, 'ک').replace(/[يىئ]/g, 'ی')
         .replace(/[آأإٱ]/g, 'ا').replace(/ؤ/g, 'و')
         .replace(/[ةۀ]/g, 'ه')
+        .replace(/،/g, ',').replace(/؛/g, ';').replace(/؟/g, '?')
         .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
         .replace(/[\u200c\u200d]/g, '')
         .replace(/\s+/g, ' ').trim();
@@ -427,11 +428,9 @@
         const upper = ch.toUpperCase();
         const code = PERSIAN_MORSE_MAP[ch] || MORSE_MAP[ch] || MORSE_MAP[upper] || null;
         if (code) {
-          items.push({
-            type: 'char',
-            char: ch,
-            code
-          });
+          items.push({ type: 'char', char: ch, code });
+        } else {
+          items.push({ type: 'unsupported', char: ch, code: '×' });
         }
       }
       return items;
@@ -512,7 +511,8 @@
 
         const codeEl = document.createElement('span');
         codeEl.className = 'text-xs font-mono font-semibold text-amber-400 tracking-wider mt-0.5';
-        codeEl.textContent = item.code;
+        codeEl.textContent = item.type === 'unsupported' ? 'بدون کد' : item.code;
+        if (item.type === 'unsupported') codeEl.classList.add('text-rose-300');
 
         card.appendChild(charEl);
         card.appendChild(codeEl);
@@ -849,6 +849,15 @@
         updateStatus('ابتدا یک متن فارسی، انگلیسی یا عدد وارد کنید.', 'bg-amber-400');
         return;
       }
+      const unsupportedCount = currentSequence.filter(item => item.type === 'unsupported').length;
+      const playableCount = currentSequence.filter(item => item.type === 'char').length;
+      if (playableCount === 0) {
+        updateStatus('در متن واردشده نویسه قابل ارسال مورس وجود ندارد.', 'bg-rose-400');
+        return;
+      }
+      if (unsupportedCount) {
+        updateStatus(unsupportedCount + ' نویسه پشتیبانی نمی‌شود و ارسال نخواهد شد؛ بقیه متن ارسال می‌شود.', 'bg-amber-400');
+      }
 
       stopRequested = false;
       isPlaying = true;
@@ -881,6 +890,7 @@
             if (res === 'stopped') break;
             continue;
           }
+          if (item.type === 'unsupported') continue;
 
           updateStatus(`در حال ارسال حرف «${item.char}» (${item.code})`, 'bg-amber-400');
           for (let s = 0; s < item.code.length; s++) {
@@ -978,7 +988,7 @@
       await setCameraTorch(false);
       setVisualBeam(false, '❚❚', 'مکث');
       syncControlButtons();
-      updateStatus('ارسال در حالت مکث قرار گرفت.', 'bg-amber-400');
+      updateStatus('ارسال مکث شد؛ با ادامه، بخش باقی‌مانده همان علامت ارسال می‌شود.', 'bg-amber-400');
     });
 
     stopBtn.addEventListener('click', async () => {
