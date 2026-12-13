@@ -1,0 +1,1015 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مترجم و ارسال‌کننده کد مورس با چراغ قوه</title>
+  <!-- بارگذاری Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- بارگذاری فونت Vazirmatn و Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    // تنظیمات سفارشی Tailwind برای فونت‌ها و رنگ‌ها
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Inter', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            amberBeam: '#f59e0b',
+            obsidian: '#090d16',
+            cardDark: '#111827',
+            cardBorder: '#1f2937',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* استایل‌های تکمیلی برای انیمیشن پرتو نور مجازی و اسکرول نرم */
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Vazirmatn', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    @keyframes pulseBeam {
+      0%, 100% {
+        transform: scale(0.96);
+        opacity: 0.9;
+      }
+      50% {
+        transform: scale(1.04);
+        opacity: 1;
+      }
+    }
+
+    .beam-active {
+      background: radial-gradient(circle, rgba(254, 240, 138, 1) 0%, rgba(245, 158, 11, 0.85) 38%, rgba(217, 119, 6, 0.25) 70%, rgba(9, 13, 22, 0) 100%);
+      box-shadow: 0 0 55px rgba(245, 158, 11, 0.75), inset 0 0 24px rgba(255, 255, 255, 0.85);
+      animation: pulseBeam 0.35s ease-in-out infinite;
+    }
+
+    .beam-idle {
+      background: radial-gradient(circle, rgba(51, 65, 85, 0.35) 0%, rgba(15, 23, 42, 0.8) 70%);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+    }
+
+    /* اسکرول‌بار ظریف برای جدول مرجع */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- گرید اصلی: ستون ورود و کنترل + ستون نمایش زنده و پرتو نور -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- ستون راست (۷ ستون): ورودی متن و کنترل پخش -->
+      <section class="lg:col-span-7 space-y-5 rounded-3xl bg-cardDark/90 border border-cardBorder p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between gap-2">
+          <label for="messageInput" class="text-base font-bold text-white">
+            متن پیام (فارسی یا انگلیسی)
+          </label>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="sampleFaBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 transition cursor-pointer"
+            >
+              نمونه فارسی
+            </button>
+            <button
+              type="button"
+              id="sampleEnBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 transition cursor-pointer"
+            >
+              نمونه انگلیسی
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="messageInput"
+          rows="4"
+          placeholder="پیام خود را به فارسی یا انگلیسی بنویسید... مثلاً: سلام یا SOS یا کمک 123"
+          class="w-full rounded-2xl bg-slate-950/90 border border-slate-700/90 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-4 text-base text-white placeholder-slate-500 transition resize-y"
+        ></textarea>
+
+        <!-- تنظیم سرعت و گزینه‌های کمکی -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <label for="wpmRange" class="font-semibold text-slate-200">سرعت ارسال (WPM)</label>
+              <span id="wpmValue" class="font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-lg">
+                12 WPM
+              </span>
+            </div>
+            <input
+              id="wpmRange"
+              type="range"
+              min="5"
+              max="25"
+              value="12"
+              class="w-full accent-amber-400 cursor-pointer"
+            />
+            <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+              <span id="dotDurationText">مدت نقطه: 100ms</span>
+              <span>کند (5) ← سریع (25)</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 flex flex-col justify-center gap-3">
+            <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none">
+              <span class="text-xs sm:text-sm font-medium text-slate-200">پخش صدای بوق مورس (Web Audio)</span>
+              <input id="soundToggle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+            </label>
+            <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none">
+              <span class="text-xs sm:text-sm font-medium text-slate-200">نور مجازی روی صفحه (پشتیبان)</span>
+              <input id="virtualLightToggle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- دکمه‌های کنترل پخش -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <button
+            type="button"
+            id="playBtn"
+            class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-bold text-sm bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 shadow-lg shadow-amber-500/20 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <span id="playBtnText">شروع ارسال</span>
+          </button>
+
+          <button
+            type="button"
+            id="pauseBtn"
+            disabled
+            class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white border border-slate-700 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+            <span>مکث</span>
+          </button>
+
+          <button
+            type="button"
+            id="stopBtn"
+            disabled
+            class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-sm bg-rose-950/70 hover:bg-rose-900/80 disabled:opacity-40 disabled:pointer-events-none text-rose-200 border border-rose-800/70 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M6 6h12v12H6z" />
+            </svg>
+            <span>توقف</span>
+          </button>
+
+          <button
+            type="button"
+            id="clearBtn"
+            class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-sm bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>پاک کردن</span>
+          </button>
+        </div>
+
+        <!-- نوار پیام وضعیت -->
+        <div id="statusBox" class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 text-xs sm:text-sm text-slate-300 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="statusText">آماده تبدیل متن به کد مورس و ارسال نوری.</span>
+          </div>
+          <span id="progressCounter" class="font-mono text-xs text-slate-400 shrink-0">0 / 0</span>
+        </div>
+      </section>
+
+      <!-- ستون چپ (۵ ستون): پرتو نور چراغ قوه و نمایش زنده مورس -->
+      <section class="lg:col-span-5 space-y-5 rounded-3xl bg-cardDark/90 border border-cardBorder p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <!-- نمایشگر پرتو نور -->
+        <div class="flex flex-col items-center justify-center py-4 space-y-4">
+          <div class="relative flex items-center justify-center">
+            <div
+              id="lightBeam"
+              class="w-36 h-36 sm:w-44 sm:h-44 rounded-full beam-idle border-2 border-slate-700/80 flex flex-col items-center justify-center transition-all duration-75 select-none"
+            >
+              <span id="beamSymbol" class="font-mono text-4xl sm:text-5xl font-extrabold text-slate-400">
+                • —
+              </span>
+              <span id="beamLabel" class="text-[11px] font-semibold mt-1 text-slate-400">
+                خاموش
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              id="testTorchBtn"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer"
+            >
+              تست سریع چراغ قوه / نور
+            </button>
+            <button
+              type="button"
+              id="releaseTorchBtn"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+            >
+              آزادسازی دوربین
+            </button>
+          </div>
+        </div>
+
+        <!-- خروجی متنی کد مورس و هایلایت زنده -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">پیش‌نمایش زنده کد مورس</h3>
+            <button
+              type="button"
+              id="copyMorseBtn"
+              class="text-xs font-medium text-amber-400 hover:text-amber-300 transition cursor-pointer"
+            >
+              کپی کد مورس
+            </button>
+          </div>
+
+          <!-- نمایش کاراکترها و نمادهای قابل هایلایت در حین پخش -->
+          <div
+            id="morseVisualContainer"
+            dir="ltr"
+            class="min-h-[120px] max-h-[210px] overflow-y-auto rounded-2xl bg-slate-950/95 border border-slate-800 p-3.5 flex flex-wrap gap-2 content-start"
+          >
+            <span class="text-slate-500 text-xs font-sans w-full text-center py-8" dir="rtl">
+              پس از نوشتن متن، هر حرف و کد مورس متناظر آن اینجا نمایش داده می‌شود.
+            </span>
+          </div>
+
+          <!-- متن خطی مورس برای کپی آسان -->
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800/90 px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400 shrink-0">رشته مورس:</span>
+            <code id="morsePlainString" dir="ltr" class="text-xs font-mono text-amber-300 truncate select-all">
+              —
+            </code>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * نگاشت کد مورس استاندارد بین‌المللی (ITU) و تطبیق حروف فارسی
+     * توجه: در کد مورس فارسی، حروف هم‌آوا یا مشابه اغلب به نزدیک‌ترین الگوی استاندارد مورس نگاشت می‌شوند.
+     */
+    const MORSE_MAP = {
+      // حروف انگلیسی (A-Z)
+      'A': '.-',   'B': '-...', 'C': '-.-.', 'D': '-..',  'E': '.',    'F': '..-.',
+      'G': '--.',  'H': '....', 'I': '..',   'J': '.---', 'K': '-.-',  'L': '.-..',
+      'M': '--',   'N': '-.',   'O': '---',  'P': '.--.', 'Q': '--.-', 'R': '.-.',
+      'S': '...',  'T': '-',    'U': '..-',  'V': '...-', 'W': '.--',  'X': '-..-',
+      'Y': '-.--', 'Z': '--..',
+
+      // اعداد (0-9)
+      '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+      '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+
+      // علائم نگارشی پرکاربرد
+      '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.', '!': '-.-.--',
+      '/': '-..-.',  '(': '-.--.',  ')': '-.--.-', '&': '.-...',  ':': '---...',
+      ';': '-.-.-.', '=': '-...-',  '+': '.-.-.',  '-': '-....-', '_': '..--.-',
+      '"': '.-..-.', '$': '...-..-', '@': '.--.-.',
+
+      // حروف فارسی و عربی رایج
+      'ا': '.-',    'آ': '.-',    'ب': '-...',  'پ': '.--.',  'ت': '-',     'ث': '-.-.',
+      'ج': '.---',  'چ': '--.-',  'ح': '....',  'خ': '-..-',  'د': '-..',   'ذ': '--..',
+      'ر': '.-.',   'ز': '--..',  'ژ': '--..',  'س': '...',   'ش': '----',  'ص': '-..-',
+      'ض': '...-',  'ط': '..-',   'ظ': '-.--',  'ع': '.-.-',  'غ': '--.',   'ف': '..-.',
+      'ق': '--.-',  'ک': '-.-',   'ك': '-.-',   'گ': '--.',   'ل': '.-..',  'م': '--',
+      'ن': '-.',    'و': '.--',   'ه': '.',     'هٔ': '.',    'ی': '..',    'ي': '..',
+      'ئ': '..',    'ء': '.'
+    };
+
+    // اعداد فارسی و عربی برای تبدیل خودکار به رقم لاتین قبل از رمزنگاری
+    const PERSIAN_DIGITS = {
+      '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+      '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+      '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+      '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9'
+    };
+
+    // ارجاع به عناصر DOM
+    const messageInput = document.getElementById('messageInput');
+    const wpmRange = document.getElementById('wpmRange');
+    const wpmValue = document.getElementById('wpmValue');
+    const dotDurationText = document.getElementById('dotDurationText');
+    const soundToggle = document.getElementById('soundToggle');
+    const virtualLightToggle = document.getElementById('virtualLightToggle');
+
+    const playBtn = document.getElementById('playBtn');
+    const playBtnText = document.getElementById('playBtnText');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sampleFaBtn = document.getElementById('sampleFaBtn');
+    const sampleEnBtn = document.getElementById('sampleEnBtn');
+    const copyMorseBtn = document.getElementById('copyMorseBtn');
+    const testTorchBtn = document.getElementById('testTorchBtn');
+    const releaseTorchBtn = document.getElementById('releaseTorchBtn');
+
+    const statusBox = document.getElementById('statusBox');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const progressCounter = document.getElementById('progressCounter');
+
+    const lightBeam = document.getElementById('lightBeam');
+    const beamSymbol = document.getElementById('beamSymbol');
+    const beamLabel = document.getElementById('beamLabel');
+    const morseVisualContainer = document.getElementById('morseVisualContainer');
+    const morsePlainString = document.getElementById('morsePlainString');
+
+    // وضعیت پخش، زمان‌بندی و کنترل سخت‌افزار چراغ قوه
+    let videoStream = null;
+    let videoTrack = null;
+    let torchSupported = false;
+    let torchState = false;
+    let audioCtx = null;
+    let activeOscillator = null;
+    let activeGain = null;
+
+    let isPlaying = false;
+    let isPaused = false;
+    let stopRequested = false;
+    let currentSequence = [];
+    let currentIndex = 0;
+    let copyResetTimer = null;
+
+    /**
+     * نرمال‌سازی متن ورودی و تبدیل اعداد فارسی/عربی به لاتین
+     */
+    function normalizeInputText(rawText) {
+      if (!rawText) return '';
+      let normalized = '';
+      for (const ch of rawText) {
+        if (Object.prototype.hasOwnProperty.call(PERSIAN_DIGITS, ch)) {
+          normalized += PERSIAN_DIGITS[ch];
+        } else {
+          normalized += ch;
+        }
+      }
+      return normalized.replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    /**
+     * تبدیل متن به آرایه‌ای از آیتم‌های قابل نمایش و پخش مورس
+     * هر آیتم می‌تواند:
+     * - نوع 'char': حرف/عدد/علامت با کد مورس متناظر (شامل '.' و '-')
+     * - نوع 'space': فاصله بین کلمات
+     */
+    function buildMorseSequence(rawText) {
+      const cleaned = normalizeInputText(rawText);
+      if (!cleaned) return [];
+
+      const items = [];
+      for (const ch of cleaned) {
+        if (ch === ' ') {
+          if (items.length > 0 && items[items.length - 1].type !== 'space') {
+            items.push({ type: 'space', char: ' ', code: '/' });
+          }
+          continue;
+        }
+
+        const upper = ch.toUpperCase();
+        const code = MORSE_MAP[ch] || MORSE_MAP[upper] || null;
+        if (code) {
+          items.push({
+            type: 'char',
+            char: ch,
+            code
+          });
+        }
+      }
+      return items;
+    }
+
+    /**
+     * محاسبه مدت زمان واحدهای مورس بر اساس سرعت WPM (استاندارد PARIS: نقطه = 1200ms / WPM)
+     */
+    function getTimingUnits() {
+      const wpm = Math.max(5, Math.min(25, parseInt(wpmRange.value, 10) || 12));
+      const dotMs = Math.round(1200 / wpm);
+      return {
+        wpm,
+        dot: dotMs,
+        dash: dotMs * 3,
+        intraSymbolGap: dotMs,
+        charGap: dotMs * 3,
+        wordGap: dotMs * 7
+      };
+    }
+
+    /**
+     * به‌روزرسانی برچسب سرعت و مدت زمان نقطه در رابط کاربری
+     */
+    function updateSpeedLabels() {
+      const { wpm, dot } = getTimingUnits();
+      wpmValue.textContent = `${wpm} WPM`;
+      dotDurationText.textContent = `مدت نقطه: ${dot}ms`;
+    }
+
+    /**
+     * رندر پیش‌نمایش زنده کد مورس با امکان هایلایت کاراکتر در حال پخش
+     */
+    function renderMorsePreview(activeIdx = -1) {
+      currentSequence = buildMorseSequence(messageInput.value);
+
+      if (currentSequence.length === 0) {
+        morseVisualContainer.innerHTML = `
+          <span class="text-slate-500 text-xs font-sans w-full text-center py-8" dir="rtl">
+            پس از نوشتن متن، هر حرف و کد مورس متناظر آن اینجا نمایش داده می‌شود.
+          </span>
+        `;
+        morsePlainString.textContent = '—';
+        progressCounter.textContent = `0 / 0`;
+        return;
+      }
+
+      const plainParts = [];
+      const fragment = document.createDocumentFragment();
+
+      currentSequence.forEach((item, idx) => {
+        if (item.type === 'space') {
+          plainParts.push('/');
+          const spaceBadge = document.createElement('span');
+          spaceBadge.dataset.index = String(idx);
+          spaceBadge.className =
+            'px-2 py-1.5 rounded-xl text-xs font-mono border transition ' +
+            (idx === activeIdx
+              ? 'bg-amber-500/25 border-amber-400 text-amber-200 scale-105'
+              : 'bg-slate-900/70 border-slate-800 text-slate-500');
+          spaceBadge.textContent = 'SPACE /';
+          fragment.appendChild(spaceBadge);
+          return;
+        }
+
+        plainParts.push(item.code);
+        const card = document.createElement('div');
+        card.dataset.index = String(idx);
+        card.className =
+          'min-w-[54px] px-2.5 py-1.5 rounded-xl border flex flex-col items-center justify-center transition ' +
+          (idx === activeIdx
+            ? 'bg-amber-500/25 border-amber-400 text-amber-100 shadow-md shadow-amber-500/20 scale-105'
+            : 'bg-slate-900/90 border-slate-800 text-slate-200');
+
+        const charEl = document.createElement('span');
+        charEl.className = 'text-xs font-bold leading-tight';
+        charEl.textContent = item.char;
+
+        const codeEl = document.createElement('span');
+        codeEl.className = 'text-xs font-mono font-semibold text-amber-400 tracking-wider mt-0.5';
+        codeEl.textContent = item.code;
+
+        card.appendChild(charEl);
+        card.appendChild(codeEl);
+        fragment.appendChild(card);
+      });
+
+      morseVisualContainer.innerHTML = '';
+      morseVisualContainer.appendChild(fragment);
+      morsePlainString.textContent = plainParts.join(' ');
+
+      const clampedIdx = activeIdx >= 0 ? Math.min(activeIdx + 1, currentSequence.length) : 0;
+      progressCounter.textContent = `${clampedIdx} / ${currentSequence.length}`;
+
+      if (activeIdx >= 0) {
+        const activeEl = morseVisualContainer.querySelector(`[data-index="${activeIdx}"]`);
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        }
+      }
+    }
+
+    /**
+     * به‌روزرسانی وضعیت بصری پرتو نور در صفحه
+     */
+    function setVisualBeam(isOn, symbol = '• —', label = 'خاموش') {
+      if (!virtualLightToggle.checked && isOn) {
+        isOn = false;
+      }
+
+      if (isOn) {
+        lightBeam.classList.remove('beam-idle', 'border-slate-700/80');
+        lightBeam.classList.add('beam-active', 'border-amber-200');
+        beamSymbol.className = 'font-mono text-4xl sm:text-5xl font-extrabold text-slate-950 drop-shadow';
+        beamSymbol.textContent = symbol;
+        beamLabel.className = 'text-xs font-extrabold mt-1 text-slate-950';
+        beamLabel.textContent = label;
+      } else {
+        lightBeam.classList.remove('beam-active', 'border-amber-200');
+        lightBeam.classList.add('beam-idle', 'border-slate-700/80');
+        beamSymbol.className = 'font-mono text-4xl sm:text-5xl font-extrabold text-slate-400';
+        beamSymbol.textContent = symbol;
+        beamLabel.className = 'text-[11px] font-semibold mt-1 text-slate-400';
+        beamLabel.textContent = label;
+      }
+    }
+
+    /**
+     * آماده‌سازی استریم دوربین پشتی برای کنترل چراغ قوه (torch)
+     */
+    async function ensureTorchTrack() {
+      if (videoTrack && videoTrack.readyState === 'live') {
+        return videoTrack;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        torchSupported = false;
+        return null;
+      }
+
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' }
+          },
+          audio: false
+        });
+        videoTrack = videoStream.getVideoTracks()[0] || null;
+        if (!videoTrack) {
+          torchSupported = false;
+          return null;
+        }
+
+        const capabilities = typeof videoTrack.getCapabilities === 'function'
+          ? videoTrack.getCapabilities()
+          : {};
+        torchSupported = Boolean(capabilities && capabilities.torch);
+        return videoTrack;
+      } catch (err) {
+        console.warn('دسترسی به دوربین/چراغ قوه برقرار نشد:', err);
+        torchSupported = false;
+        return null;
+      }
+    }
+
+    /**
+     * روشن یا خاموش کردن چراغ قوه واقعی دستگاه در صورت پشتیبانی
+     */
+    async function setCameraTorch(turnOn) {
+      if (turnOn) {
+        const track = await ensureTorchTrack();
+        if (track && torchSupported && typeof track.applyConstraints === 'function') {
+          try {
+            await track.applyConstraints({
+              advanced: [{ torch: true }]
+            });
+            torchState = true;
+            return true;
+          } catch (err) {
+            console.warn('خطا در روشن کردن چراغ قوه:', err);
+          }
+        }
+        torchState = false;
+        return false;
+      } else {
+        if (videoTrack && torchSupported && typeof videoTrack.applyConstraints === 'function') {
+          try {
+            await videoTrack.applyConstraints({
+              advanced: [{ torch: false }]
+            });
+          } catch (err) {
+            console.warn('خطا در خاموش کردن چراغ قوه:', err);
+          }
+        }
+        torchState = false;
+        return false;
+      }
+    }
+
+    /**
+     * آزادسازی کامل استریم دوربین و چراغ قوه
+     */
+    async function releaseCamera() {
+      await setCameraTorch(false);
+      if (videoStream) {
+        try {
+          videoStream.getTracks().forEach((t) => t.stop());
+        } catch (err) {
+          console.warn('خطا در توقف ترک‌های دوربین:', err);
+        }
+      }
+      videoStream = null;
+      videoTrack = null;
+      torchSupported = false;
+      torchState = false;
+    }
+
+    /**
+     * شروع بوق مورس با Web Audio API
+     */
+    function startBeepTone() {
+      if (!soundToggle.checked) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        stopBeepTone();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + 0.01);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+
+        activeOscillator = osc;
+        activeGain = gain;
+      } catch (err) {
+        console.warn('خطا در پخش صدای بوق:', err);
+      }
+    }
+
+    /**
+     * قطع بوق مورس در حال پخش
+     */
+    function stopBeepTone() {
+      try {
+        if (activeOscillator && activeGain && audioCtx) {
+          const now = audioCtx.currentTime;
+          activeGain.gain.cancelScheduledValues(now);
+          activeGain.gain.setValueAtTime(Math.max(activeGain.gain.value, 0.0001), now);
+          activeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.01);
+          const oscRef = activeOscillator;
+          setTimeout(() => {
+            try {
+              oscRef.stop();
+              oscRef.disconnect();
+            } catch (_) {}
+          }, 25);
+        }
+      } catch (_) {}
+      activeOscillator = null;
+      activeGain = null;
+    }
+
+    /**
+     * اعمال لرزش کوتاه در صورت پشتیبانی دستگاه
+     */
+    function triggerPulseVibration(durationMs) {
+      try {
+        if (typeof navigator.vibrate === 'function') {
+          navigator.vibrate(durationMs);
+        }
+      } catch (_) {}
+    }
+
+    /**
+     * انتظار قابل لغو و قابل مکث به میلی‌ثانیه
+     */
+    function sleepInterruptible(ms) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        let remaining = ms;
+        let lastTick = start;
+
+        function step(now) {
+          if (stopRequested) {
+            resolve('stopped');
+            return;
+          }
+
+          if (isPaused) {
+            lastTick = now;
+            requestAnimationFrame(step);
+            return;
+          }
+
+          remaining -= now - lastTick;
+          lastTick = now;
+
+          if (remaining <= 0) {
+            resolve('done');
+          } else {
+            requestAnimationFrame(step);
+          }
+        }
+
+        requestAnimationFrame(step);
+      });
+    }
+
+    /**
+     * روشن نگه داشتن سیگنال مورس (نقطه یا خط) برای مدت مشخص
+     */
+    async function emitSignalPulse(symbolChar, durationMs, charLabel) {
+      const isDash = symbolChar === '-';
+      const displaySym = isDash ? '—' : '•';
+      const pulseName = isDash ? `خط (${charLabel})` : `نقطه (${charLabel})`;
+
+      const hardwareTorchActive = await setCameraTorch(true);
+      setVisualBeam(true, displaySym, pulseName);
+      startBeepTone();
+      triggerPulseVibration(Math.min(durationMs, 220));
+
+      const waitResult = await sleepInterruptible(durationMs);
+
+      stopBeepTone();
+      await setCameraTorch(false);
+      setVisualBeam(false, displaySym, 'وقفه');
+
+      return waitResult;
+    }
+
+    /**
+     * به‌روزرسانی وضعیت دکمه‌های کنترل پخش
+     */
+    function syncControlButtons() {
+      if (!isPlaying) {
+        playBtn.disabled = false;
+        playBtnText.textContent = 'شروع ارسال';
+        pauseBtn.disabled = true;
+        stopBtn.disabled = true;
+      } else if (isPaused) {
+        playBtn.disabled = false;
+        playBtnText.textContent = 'ادامه ارسال';
+        pauseBtn.disabled = true;
+        stopBtn.disabled = false;
+      } else {
+        playBtn.disabled = true;
+        playBtnText.textContent = 'در حال ارسال...';
+        pauseBtn.disabled = false;
+        stopBtn.disabled = false;
+      }
+    }
+
+    /**
+     * توقف کامل پخش و بازنشانی وضعیت نور و صدا
+     */
+    async function stopPlayback(resetVisual = true) {
+      stopRequested = true;
+      isPlaying = false;
+      isPaused = false;
+      currentIndex = 0;
+      stopBeepTone();
+      await setCameraTorch(false);
+      try {
+        if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
+      } catch (_) {}
+      setVisualBeam(false, '• —', 'خاموش');
+      syncControlButtons();
+      if (resetVisual) {
+        renderMorsePreview(-1);
+      }
+    }
+
+    /**
+     * اجرای حلقه اصلی ارسال کد مورس
+     */
+    async function startPlayback() {
+      currentSequence = buildMorseSequence(messageInput.value);
+      if (currentSequence.length === 0) {
+        updateStatus('ابتدا یک متن فارسی، انگلیسی یا عدد وارد کنید.', 'bg-amber-400');
+        return;
+      }
+
+      if (isPlaying && isPaused) {
+        isPaused = false;
+        syncControlButtons();
+        updateStatus('ارسال کد مورس ادامه یافت...', 'bg-amber-400');
+        return;
+      }
+
+      stopRequested = false;
+      isPlaying = true;
+      isPaused = false;
+      currentIndex = 0;
+      syncControlButtons();
+
+      // تلاش اولیه برای فعال‌سازی چراغ قوه دوربین
+      const torchReady = await ensureTorchTrack();
+      if (torchReady && torchSupported) {
+        updateStatus('ارسال کد مورس با چراغ قوه دوربین آغاز شد...', 'bg-amber-400');
+      } else {
+        updateStatus('چراغ قوه سخت‌افزاری در دسترس نیست؛ ارسال با نور صفحه و صدا انجام می‌شود.', 'bg-sky-400');
+      }
+
+      for (let i = 0; i < currentSequence.length; i++) {
+        if (stopRequested) break;
+        currentIndex = i;
+        renderMorsePreview(i);
+
+        const item = currentSequence[i];
+        const timings = getTimingUnits();
+
+        if (item.type === 'space') {
+          setVisualBeam(false, '/', 'فاصله کلمه');
+          updateStatus('فاصله بین کلمات...', 'bg-slate-400');
+          const res = await sleepInterruptible(timings.wordGap);
+          if (res === 'stopped') break;
+          continue;
+        }
+
+        updateStatus(`در حال ارسال حرف «${item.char}» (${item.code})`, 'bg-amber-400');
+
+        for (let s = 0; s < item.code.length; s++) {
+          if (stopRequested) break;
+          const symbol = item.code[s];
+          const pulseMs = symbol === '-' ? timings.dash : timings.dot;
+
+          const pulseResult = await emitSignalPulse(symbol, pulseMs, item.char);
+          if (pulseResult === 'stopped') {
+            stopRequested = true;
+            break;
+          }
+
+          if (s < item.code.length - 1) {
+            const gapResult = await sleepInterruptible(timings.intraSymbolGap);
+            if (gapResult === 'stopped') {
+              stopRequested = true;
+              break;
+            }
+          }
+        }
+
+        if (stopRequested) break;
+
+        if (i < currentSequence.length - 1 && currentSequence[i + 1].type !== 'space') {
+          const charGapResult = await sleepInterruptible(timings.charGap);
+          if (charGapResult === 'stopped') break;
+        }
+      }
+
+      const finishedNaturally = !stopRequested;
+      await stopPlayback(false);
+
+      if (finishedNaturally) {
+        renderMorsePreview(-1);
+        updateStatus('ارسال پیام کد مورس با موفقیت به پایان رسید.', 'bg-emerald-400');
+      } else {
+        renderMorsePreview(-1);
+        updateStatus('ارسال کد مورس متوقف شد.', 'bg-rose-400');
+      }
+    }
+
+    function updateStatus(msg, dotColor = 'bg-emerald-400') {
+      statusText.textContent = msg;
+      statusDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`;
+    }
+
+    // رویدادهای کنترل پخش و رابط کاربری
+    messageInput.addEventListener('input', () => {
+      if (!isPlaying) {
+        renderMorsePreview(-1);
+        updateStatus(
+          currentSequence.length > 0
+            ? `متن به ${currentSequence.length} بخش کد مورس تبدیل شد.`
+            : 'آماده تبدیل متن به کد مورس و ارسال نوری.',
+          'bg-emerald-400'
+        );
+      }
+    });
+
+    wpmRange.addEventListener('input', () => {
+      updateSpeedLabels();
+    });
+
+    sampleFaBtn.addEventListener('click', () => {
+      messageInput.value = 'سلام کمک 115';
+      renderMorsePreview(-1);
+      updateStatus('نمونه فارسی بارگذاری شد.', 'bg-emerald-400');
+    });
+
+    sampleEnBtn.addEventListener('click', () => {
+      messageInput.value = 'SOS 911';
+      renderMorsePreview(-1);
+      updateStatus('نمونه انگلیسی بارگذاری شد.', 'bg-emerald-400');
+    });
+
+    playBtn.addEventListener('click', () => {
+      startPlayback();
+    });
+
+    pauseBtn.addEventListener('click', async () => {
+      if (!isPlaying) return;
+      isPaused = true;
+      stopBeepTone();
+      await setCameraTorch(false);
+      setVisualBeam(false, '❚❚', 'مکث');
+      syncControlButtons();
+      updateStatus('ارسال در حالت مکث قرار گرفت.', 'bg-amber-400');
+    });
+
+    stopBtn.addEventListener('click', async () => {
+      await stopPlayback(true);
+      updateStatus('ارسال کد مورس متوقف شد.', 'bg-rose-400');
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      await stopPlayback(true);
+      messageInput.value = '';
+      renderMorsePreview(-1);
+      updateStatus('متن پاک شد. پیام جدیدی وارد کنید.', 'bg-emerald-400');
+    });
+
+    copyMorseBtn.addEventListener('click', () => {
+      const textToCopy = morsePlainString.textContent.trim();
+      if (!textToCopy || textToCopy === '—') return;
+
+      let copied = false;
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = textToCopy;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'absolute';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (_) {
+        copied = false;
+      }
+
+      if (copied) {
+        copyMorseBtn.textContent = 'کپی شد!';
+        updateStatus('رشته کد مورس در کلیپ‌بورد کپی شد.', 'bg-emerald-400');
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(() => {
+          copyMorseBtn.textContent = 'کپی کد مورس';
+        }, 1800);
+      }
+    });
+
+    testTorchBtn.addEventListener('click', async () => {
+      if (isPlaying) return;
+      updateStatus('در حال تست چراغ قوه و پرتو نور...', 'bg-amber-400');
+      const hwActive = await setCameraTorch(true);
+      setVisualBeam(true, '•', 'تست نور');
+      startBeepTone();
+
+      await new Promise((r) => setTimeout(r, 320));
+
+      stopBeepTone();
+      await setCameraTorch(false);
+      setVisualBeam(false, '• —', 'خاموش');
+
+      if (hwActive) {
+        updateStatus('تست چراغ قوه دوربین با موفقیت انجام شد.', 'bg-emerald-400');
+      } else {
+        updateStatus('چراغ قوه سخت‌افزاری پشتیبانی نشد؛ پرتو نور صفحه تست شد.', 'bg-sky-400');
+      }
+    });
+
+    releaseTorchBtn.addEventListener('click', async () => {
+      await stopPlayback(true);
+      await releaseCamera();
+      updateStatus('دوربین و چراغ قوه آزاد شدند.', 'bg-slate-400');
+    });
+
+    // مقداردهی اولیه هنگام بارگذاری صفحه
+    updateSpeedLabels();
+    syncControlButtons();
+    messageInput.value = 'سلام';
+    renderMorsePreview(-1);
+  </script>
+</body>
+</html>
+```
