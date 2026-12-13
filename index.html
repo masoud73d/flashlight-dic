@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -116,6 +115,7 @@
           placeholder="پیام خود را به فارسی یا انگلیسی بنویسید... مثلاً: سلام یا SOS یا کمک 123"
           class="w-full rounded-2xl bg-slate-950/90 border border-slate-700/90 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-4 text-base text-white placeholder-slate-500 transition resize-y"
         ></textarea>
+        <p class="mt-2 text-[11px] leading-6 text-amber-300/80">برای ارسال واقعی، اجازهٔ دوربین لازم است. تصویر یا ویدئویی ضبط و ذخیره نمی‌شود؛ دوربین فقط برای کنترل LED استفاده می‌شود.</p>
 
         <!-- تنظیم سرعت و گزینه‌های کمکی -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -146,7 +146,7 @@
               <input id="soundToggle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
             </label>
             <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none">
-              <span class="text-xs sm:text-sm font-medium text-slate-200">نور مجازی روی صفحه (پشتیبان)</span>
+              <span class="text-xs sm:text-sm font-medium text-slate-200">نمایشگر مجازی (فقط پیش‌نمایش)</span>
               <input id="virtualLightToggle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
             </label>
           </div>
@@ -235,7 +235,7 @@
               id="testTorchBtn"
               class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer"
             >
-              تست سریع چراغ قوه / نور
+              تست چراغ قوه واقعی
             </button>
             <button
               type="button"
@@ -316,6 +316,14 @@
       'ئ': '..',    'ء': '.'
     };
 
+    // نگاشت اختصاصی و بدون تداخل برای حروف فارسی؛ این جدول استاندارد ITU نیست.
+    const PERSIAN_ALPHABET = Array.from('ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیء');
+    const PERSIAN_MORSE_MAP = Object.create(null);
+    PERSIAN_ALPHABET.forEach((ch, index) => {
+      PERSIAN_MORSE_MAP[ch] = index.toString(2).padStart(6, '0')
+        .replace(/0/g, '.').replace(/1/g, '-');
+    });
+
     // اعداد فارسی و عربی برای تبدیل خودکار به رقم لاتین قبل از رمزنگاری
     const PERSIAN_DIGITS = {
       '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
@@ -369,6 +377,8 @@
     let currentSequence = [];
     let currentIndex = 0;
     let copyResetTimer = null;
+    let playbackGeneration = 0;
+    let resumeActivePulse = null;
 
     /**
      * نرمال‌سازی متن ورودی و تبدیل اعداد فارسی/عربی به لاتین
@@ -383,7 +393,14 @@
           normalized += ch;
         }
       }
-      return normalized.replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+      return normalized
+        .normalize('NFC')
+        .replace(/[ك]/g, 'ک').replace(/[يىئ]/g, 'ی')
+        .replace(/[آأإٱ]/g, 'ا').replace(/ؤ/g, 'و')
+        .replace(/[ةۀ]/g, 'ه')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[\u200c\u200d]/g, '')
+        .replace(/\s+/g, ' ').trim();
     }
 
     /**
@@ -406,7 +423,7 @@
         }
 
         const upper = ch.toUpperCase();
-        const code = MORSE_MAP[ch] || MORSE_MAP[upper] || null;
+        const code = PERSIAN_MORSE_MAP[ch] || MORSE_MAP[ch] || MORSE_MAP[upper] || null;
         if (code) {
           items.push({
             type: 'char',
@@ -584,32 +601,28 @@
     async function setCameraTorch(turnOn) {
       if (turnOn) {
         const track = await ensureTorchTrack();
-        if (track && torchSupported && typeof track.applyConstraints === 'function') {
-          try {
-            await track.applyConstraints({
-              advanced: [{ torch: true }]
-            });
-            torchState = true;
-            return true;
-          } catch (err) {
-            console.warn('خطا در روشن کردن چراغ قوه:', err);
-          }
+        if (!track || typeof track.applyConstraints !== 'function') return false;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: true }] });
+          torchState = true;
+          torchSupported = true;
+          return true;
+        } catch (err) {
+          torchState = false;
+          console.warn('چراغ قوه سخت‌افزاری قابل کنترل نیست:', err);
+          return false;
         }
-        torchState = false;
-        return false;
-      } else {
-        if (videoTrack && torchSupported && typeof videoTrack.applyConstraints === 'function') {
-          try {
-            await videoTrack.applyConstraints({
-              advanced: [{ torch: false }]
-            });
-          } catch (err) {
-            console.warn('خطا در خاموش کردن چراغ قوه:', err);
-          }
-        }
-        torchState = false;
-        return false;
       }
+
+      if (videoTrack && videoTrack.readyState === 'live' && typeof videoTrack.applyConstraints === 'function') {
+        try {
+          await videoTrack.applyConstraints({ advanced: [{ torch: false }] });
+        } catch (err) {
+          console.warn('خطا در خاموش کردن چراغ قوه:', err);
+        }
+      }
+      torchState = false;
+      return true;
     }
 
     /**
@@ -704,34 +717,26 @@
     /**
      * انتظار قابل لغو و قابل مکث به میلی‌ثانیه
      */
-    function sleepInterruptible(ms) {
+    function sleepInterruptible(ms, generation = playbackGeneration) {
       return new Promise((resolve) => {
-        const start = performance.now();
         let remaining = ms;
-        let lastTick = start;
+        let lastTick = performance.now();
 
         function step(now) {
-          if (stopRequested) {
+          if (stopRequested || generation !== playbackGeneration) {
             resolve('stopped');
             return;
           }
-
           if (isPaused) {
             lastTick = now;
             requestAnimationFrame(step);
             return;
           }
-
           remaining -= now - lastTick;
           lastTick = now;
-
-          if (remaining <= 0) {
-            resolve('done');
-          } else {
-            requestAnimationFrame(step);
-          }
+          if (remaining <= 0) resolve('done');
+          else requestAnimationFrame(step);
         }
-
         requestAnimationFrame(step);
       });
     }
@@ -739,22 +744,30 @@
     /**
      * روشن نگه داشتن سیگنال مورس (نقطه یا خط) برای مدت مشخص
      */
-    async function emitSignalPulse(symbolChar, durationMs, charLabel) {
+    async function emitSignalPulse(symbolChar, durationMs, charLabel, generation) {
       const isDash = symbolChar === '-';
       const displaySym = isDash ? '—' : '•';
       const pulseName = isDash ? `خط (${charLabel})` : `نقطه (${charLabel})`;
 
-      const hardwareTorchActive = await setCameraTorch(true);
-      setVisualBeam(true, displaySym, pulseName);
-      startBeepTone();
-      triggerPulseVibration(Math.min(durationMs, 220));
+      const activate = async () => {
+        if (stopRequested || generation !== playbackGeneration) return;
+        const enabled = await setCameraTorch(true);
+        if (!enabled) throw new Error('چراغ قوه واقعی روشن نشد؛ ارسال متوقف شد.');
+        setVisualBeam(true, displaySym, pulseName);
+        startBeepTone();
+      };
+      const deactivate = async () => {
+        stopBeepTone();
+        await setCameraTorch(false);
+        setVisualBeam(false, displaySym, 'وقفه');
+      };
 
-      const waitResult = await sleepInterruptible(durationMs);
-
-      stopBeepTone();
-      await setCameraTorch(false);
-      setVisualBeam(false, displaySym, 'وقفه');
-
+      resumeActivePulse = activate;
+      await activate();
+      triggerPulseVibration(Math.min(durationMs, 180));
+      const waitResult = await sleepInterruptible(durationMs, generation);
+      await deactivate();
+      resumeActivePulse = null;
       return waitResult;
     }
 
@@ -785,110 +798,125 @@
      */
     async function stopPlayback(resetVisual = true) {
       stopRequested = true;
+      playbackGeneration++;
+      resumeActivePulse = null;
       isPlaying = false;
       isPaused = false;
       currentIndex = 0;
       stopBeepTone();
-      await setCameraTorch(false);
       try {
         if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
       } catch (_) {}
+      await releaseCamera();
       setVisualBeam(false, '• —', 'خاموش');
       syncControlButtons();
-      if (resetVisual) {
-        renderMorsePreview(-1);
-      }
+      if (resetVisual) renderMorsePreview(-1);
     }
 
     /**
      * اجرای حلقه اصلی ارسال کد مورس
      */
     async function startPlayback() {
+      if (isPlaying && isPaused) {
+        isPaused = false;
+        if (resumeActivePulse) {
+          try { await resumeActivePulse(); }
+          catch (err) {
+            await stopPlayback(false);
+            updateStatus('ادامه ارسال ممکن نشد: ' + (err.message || 'خطای چراغ قوه'), 'bg-rose-400');
+            return;
+          }
+        }
+        syncControlButtons();
+        updateStatus('ارسال کد مورس ادامه یافت...', 'bg-amber-400');
+        return;
+      }
+      if (isPlaying) return;
+
       currentSequence = buildMorseSequence(messageInput.value);
       if (currentSequence.length === 0) {
         updateStatus('ابتدا یک متن فارسی، انگلیسی یا عدد وارد کنید.', 'bg-amber-400');
         return;
       }
 
-      if (isPlaying && isPaused) {
-        isPaused = false;
-        syncControlButtons();
-        updateStatus('ارسال کد مورس ادامه یافت...', 'bg-amber-400');
-        return;
-      }
-
       stopRequested = false;
       isPlaying = true;
       isPaused = false;
-      currentIndex = 0;
+      const generation = ++playbackGeneration;
       syncControlButtons();
 
-      // تلاش اولیه برای فعال‌سازی چراغ قوه دوربین
-      const torchReady = await ensureTorchTrack();
-      if (torchReady && torchSupported) {
-        updateStatus('ارسال کد مورس با چراغ قوه دوربین آغاز شد...', 'bg-amber-400');
-      } else {
-        updateStatus('چراغ قوه سخت‌افزاری در دسترس نیست؛ ارسال با نور صفحه و صدا انجام می‌شود.', 'bg-sky-400');
-      }
-
-      for (let i = 0; i < currentSequence.length; i++) {
-        if (stopRequested) break;
-        currentIndex = i;
-        renderMorsePreview(i);
-
-        const item = currentSequence[i];
-        const timings = getTimingUnits();
-
-        if (item.type === 'space') {
-          setVisualBeam(false, '/', 'فاصله کلمه');
-          updateStatus('فاصله بین کلمات...', 'bg-slate-400');
-          const res = await sleepInterruptible(timings.wordGap);
-          if (res === 'stopped') break;
-          continue;
+      try {
+        const torchReady = await setCameraTorch(true);
+        if (generation !== playbackGeneration || stopRequested) return;
+        if (!torchReady) {
+          throw new Error('چراغ قوه واقعی در دسترس نیست یا مجوز دوربین داده نشده است. ارسال مجازی جایگزین ارسال سخت‌افزاری نمی‌شود.');
         }
+        await setCameraTorch(false);
+        updateStatus('چراغ قوه واقعی آماده است؛ ارسال نوری آغاز شد...', 'bg-amber-400');
 
-        updateStatus(`در حال ارسال حرف «${item.char}» (${item.code})`, 'bg-amber-400');
+        for (let i = 0; i < currentSequence.length; i++) {
+          if (stopRequested || generation !== playbackGeneration) break;
+          currentIndex = i;
+          renderMorsePreview(i);
+          const item = currentSequence[i];
+          const timings = getTimingUnits();
 
-        for (let s = 0; s < item.code.length; s++) {
-          if (stopRequested) break;
-          const symbol = item.code[s];
-          const pulseMs = symbol === '-' ? timings.dash : timings.dot;
-
-          const pulseResult = await emitSignalPulse(symbol, pulseMs, item.char);
-          if (pulseResult === 'stopped') {
-            stopRequested = true;
-            break;
+          if (item.type === 'space') {
+            setVisualBeam(false, '/', 'فاصله کلمه');
+            const res = await sleepInterruptible(timings.wordGap, generation);
+            if (res === 'stopped') break;
+            continue;
           }
 
-          if (s < item.code.length - 1) {
-            const gapResult = await sleepInterruptible(timings.intraSymbolGap);
-            if (gapResult === 'stopped') {
-              stopRequested = true;
-              break;
+          updateStatus(`در حال ارسال حرف «${item.char}» (${item.code})`, 'bg-amber-400');
+          for (let s = 0; s < item.code.length; s++) {
+            if (stopRequested || generation !== playbackGeneration) break;
+            const symbol = item.code[s];
+            const pulseMs = symbol === '-' ? timings.dash : timings.dot;
+            const pulseResult = await emitSignalPulse(symbol, pulseMs, item.char, generation);
+            if (pulseResult === 'stopped') break;
+
+            if (s < item.code.length - 1) {
+              const gapResult = await sleepInterruptible(timings.intraSymbolGap, generation);
+              if (gapResult === 'stopped') break;
             }
           }
+
+          if (stopRequested || generation !== playbackGeneration) break;
+          if (i < currentSequence.length - 1 && currentSequence[i + 1].type !== 'space') {
+            const charGapResult = await sleepInterruptible(timings.charGap, generation);
+            if (charGapResult === 'stopped') break;
+          }
         }
 
-        if (stopRequested) break;
-
-        if (i < currentSequence.length - 1 && currentSequence[i + 1].type !== 'space') {
-          const charGapResult = await sleepInterruptible(timings.charGap);
-          if (charGapResult === 'stopped') break;
-        }
-      }
-
-      const finishedNaturally = !stopRequested;
-      await stopPlayback(false);
-
-      if (finishedNaturally) {
+        if (generation !== playbackGeneration) return;
+        const finishedNaturally = !stopRequested;
+        stopRequested = false;
+        isPlaying = false;
+        isPaused = false;
+        resumeActivePulse = null;
+        stopBeepTone();
+        await releaseCamera();
+        setVisualBeam(false, '• —', 'خاموش');
+        syncControlButtons();
         renderMorsePreview(-1);
-        updateStatus('ارسال پیام کد مورس با موفقیت به پایان رسید.', 'bg-emerald-400');
-      } else {
-        renderMorsePreview(-1);
-        updateStatus('ارسال کد مورس متوقف شد.', 'bg-rose-400');
+        updateStatus(
+          finishedNaturally ? 'ارسال پیام با چراغ قوه واقعی به پایان رسید.' : 'ارسال کد مورس متوقف شد.',
+          finishedNaturally ? 'bg-emerald-400' : 'bg-rose-400'
+        );
+      } catch (err) {
+        if (generation !== playbackGeneration) return;
+        stopRequested = true;
+        isPlaying = false;
+        isPaused = false;
+        resumeActivePulse = null;
+        stopBeepTone();
+        await releaseCamera();
+        setVisualBeam(false, '!', 'خطا');
+        syncControlButtons();
+        updateStatus(err.message || 'دسترسی به چراغ قوه برقرار نشد.', 'bg-rose-400');
       }
     }
-
     function updateStatus(msg, dotColor = 'bg-emerald-400') {
       statusText.textContent = msg;
       statusDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`;
@@ -980,21 +1008,22 @@
 
     testTorchBtn.addEventListener('click', async () => {
       if (isPlaying) return;
-      updateStatus('در حال تست چراغ قوه و پرتو نور...', 'bg-amber-400');
-      const hwActive = await setCameraTorch(true);
-      setVisualBeam(true, '•', 'تست نور');
-      startBeepTone();
-
-      await new Promise((r) => setTimeout(r, 320));
-
-      stopBeepTone();
-      await setCameraTorch(false);
-      setVisualBeam(false, '• —', 'خاموش');
-
-      if (hwActive) {
-        updateStatus('تست چراغ قوه دوربین با موفقیت انجام شد.', 'bg-emerald-400');
-      } else {
-        updateStatus('چراغ قوه سخت‌افزاری پشتیبانی نشد؛ پرتو نور صفحه تست شد.', 'bg-sky-400');
+      updateStatus('در حال درخواست مجوز و آزمایش چراغ قوه واقعی...', 'bg-amber-400');
+      try {
+        const hwActive = await setCameraTorch(true);
+        if (!hwActive) throw new Error('چراغ قوه واقعی روشن نشد. مجوز دوربین و پشتیبانی سخت‌افزار را بررسی کنید.');
+        setVisualBeam(true, '•', 'چراغ قوه واقعی روشن');
+        startBeepTone();
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        stopBeepTone();
+        await releaseCamera();
+        setVisualBeam(false, '• —', 'خاموش');
+        updateStatus('آزمایش چراغ قوه واقعی موفق بود.', 'bg-emerald-400');
+      } catch (err) {
+        stopBeepTone();
+        await releaseCamera();
+        setVisualBeam(false, '!', 'خطا');
+        updateStatus(err.message || 'آزمایش چراغ قوه انجام نشد.', 'bg-rose-400');
       }
     });
 
