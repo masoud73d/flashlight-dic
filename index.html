@@ -387,7 +387,7 @@
           const pattern = document.createElement('code');
           pattern.className = 'font-mono text-sm tracking-widest text-amber-300';
           pattern.dir = 'ltr';
-          pattern.textContent = code.replace(/\\./g, '•').replace(/-/g, '—');
+          pattern.textContent = code.replace(/\./g, '•').replace(/-/g, '—');
           item.append(letter, pattern);
           container.appendChild(item);
         });
