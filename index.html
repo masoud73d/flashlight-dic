@@ -284,6 +284,36 @@
     </div>
   </main>
 
+  <!-- راهنمای مرجع خواندن کد مورس -->
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-8">
+    <div class="rounded-3xl bg-cardDark/90 border border-cardBorder p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">راهنمای خواندن کد مورس</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">برای رمزگشایی پیام دریافتی، الگوی نقطه و خط هر حرف یا عدد را پیدا کن.</p>
+        </div>
+        <span class="text-xs rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 px-3 py-2">● نقطه&nbsp;&nbsp; — خط</span>
+      </div>
+      <input id="morseGuideSearch" type="search" placeholder="جستجوی حرف، عدد یا کد مورس..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-amber-400" />
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-3">
+          <h3 class="font-bold text-amber-300 mb-3">حروف فارسی</h3>
+          <div id="persianGuideGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-3">
+          <h3 class="font-bold text-amber-300 mb-3">حروف انگلیسی</h3>
+          <div id="englishGuideGrid" dir="ltr" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-3">
+          <h3 class="font-bold text-amber-300 mb-3">اعداد</h3>
+          <div id="numberGuideGrid" dir="ltr" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+      <p class="text-[11px] leading-6 text-slate-500">نکته: جدول فارسی دقیقاً مطابق کدگذاری اختصاصی همین برنامه است؛ بنابراین برای خواندن پیام‌هایی که با این برنامه ارسال شده‌اند از همین جدول استفاده کن. جدول انگلیسی و اعداد بر اساس مورس بین‌المللی است.</p>
+      <p id="morseGuideEmpty" class="hidden text-center text-sm text-slate-400 py-3">موردی با این عبارت پیدا نشد.</p>
+    </div>
+  </section>
+
   <script>
     /**
      * نگاشت کد مورس استاندارد بین‌المللی (ITU) و تطبیق حروف فارسی
@@ -332,6 +362,40 @@
       '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
       '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9'
     };
+
+    // ساخت راهنمای خواندن با همان نگاشت واقعی مورد استفاده در ارسال
+    const morseGuideSearch = document.getElementById('morseGuideSearch');
+    const morseGuideGroups = [
+      { id: 'persianGuideGrid', entries: PERSIAN_ALPHABET.map(ch => [ch, PERSIAN_MORSE_MAP[ch]]) },
+      { id: 'englishGuideGrid', entries: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch => [ch, MORSE_MAP[ch]]) },
+      { id: 'numberGuideGrid', entries: '0123456789'.split('').map(ch => [ch, MORSE_MAP[ch]]) }
+    ];
+    function renderMorseGuide() {
+      const query = (morseGuideSearch.value || '').trim().toLowerCase();
+      let visibleCount = 0;
+      morseGuideGroups.forEach(group => {
+        const container = document.getElementById(group.id);
+        container.innerHTML = '';
+        group.entries.forEach(([character, code]) => {
+          if (query && !character.toLowerCase().includes(query) && !code.includes(query)) return;
+          visibleCount++;
+          const item = document.createElement('div');
+          item.className = 'rounded-xl bg-slate-950/90 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2';
+          const letter = document.createElement('span');
+          letter.className = 'text-base font-bold text-white';
+          letter.textContent = character;
+          const pattern = document.createElement('code');
+          pattern.className = 'font-mono text-sm tracking-widest text-amber-300';
+          pattern.dir = 'ltr';
+          pattern.textContent = code.replace(/\\./g, '•').replace(/-/g, '—');
+          item.append(letter, pattern);
+          container.appendChild(item);
+        });
+      });
+      document.getElementById('morseGuideEmpty').classList.toggle('hidden', visibleCount !== 0);
+    }
+    morseGuideSearch.addEventListener('input', renderMorseGuide);
+    renderMorseGuide();
 
     // ارجاع به عناصر DOM
     const messageInput = document.getElementById('messageInput');
