@@ -116,7 +116,7 @@
           class="w-full rounded-2xl bg-slate-950/90 border border-slate-700/90 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-4 text-base text-white placeholder-slate-500 transition resize-y"
         ></textarea>
         <p class="mt-2 text-[11px] leading-6 text-amber-300/80">برای کنترل LED اجازهٔ دوربین لازم است؛ تصویر یا ویدئویی ضبط و ذخیره نمی‌شود. نور چشمک‌زن را به چشم یا صورت کسی نتابان و نزدیک افراد حساس به نور از آن استفاده نکن.</p>
-        <p class="mt-1 text-[11px] leading-6 text-slate-400">حروف فارسی با جدول توسعه‌یافتهٔ اختصاصی این برنامه رمزگذاری می‌شوند و با جدول استاندارد بین‌المللی انگلیسی یکسان نیستند.</p>
+        <p class="mt-1 text-[11px] leading-6 text-slate-400">حروف فارسی با جدول ۳۲ حرفی مرجع Morse24 رمزگذاری می‌شوند؛ حروف انگلیسی و اعداد از مورس بین‌المللی ITU استفاده می‌کنند.</p>
 
         <!-- تنظیم سرعت و گزینه‌های کمکی -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -309,7 +309,7 @@
           <div id="numberGuideGrid" dir="ltr" class="grid grid-cols-2 gap-2"></div>
         </div>
       </div>
-      <p class="text-[11px] leading-6 text-slate-500">نکته: جدول فارسی دقیقاً مطابق کدگذاری اختصاصی همین برنامه است؛ بنابراین برای خواندن پیام‌هایی که با این برنامه ارسال شده‌اند از همین جدول استفاده کن. جدول انگلیسی و اعداد بر اساس مورس بین‌المللی است.</p>
+      <p class="text-[11px] leading-6 text-slate-500">نکته: جدول ۳۲ حرف فارسی مطابق مرجع Morse24 است. جدول حروف انگلیسی و اعداد بر اساس مورس بین‌المللی ITU است. برخی منابع ممکن است برای چند حرف فارسی نگاشت متفاوتی داشته باشند.</p>
       <p id="morseGuideEmpty" class="hidden text-center text-sm text-slate-400 py-3">موردی با این عبارت پیدا نشد.</p>
     </div>
   </section>
@@ -348,12 +348,17 @@
     };
 
     // نگاشت اختصاصی و بدون تداخل برای حروف فارسی؛ این جدول استاندارد ITU نیست.
-    const PERSIAN_ALPHABET = Array.from('ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیء');
-    const PERSIAN_MORSE_MAP = Object.create(null);
-    PERSIAN_ALPHABET.forEach((ch, index) => {
-      PERSIAN_MORSE_MAP[ch] = index.toString(2).padStart(6, '0')
-        .replace(/0/g, '.').replace(/1/g, '-');
-    });
+    // جدول ۳۲ حرف فارسی مطابق مرجع Morse24؛ جدول بین‌المللی ITU برای A-Z و اعداد جداگانه حفظ شده است.
+    const PERSIAN_ALPHABET = Array.from('ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی');
+    const PERSIAN_MORSE_MAP = {
+      'ا': '.-',    'ب': '-...',  'پ': '.--.',  'ت': '-',     'ث': '-.-.',
+      'ج': '.---',  'چ': '---.',  'ح': '....',  'خ': '-..-',  'د': '-..',
+      'ذ': '...-',  'ر': '.-.',   'ز': '--..',  'ژ': '--.',   'س': '...',
+      'ش': '----',  'ص': '.-.-',  'ض': '..-..', 'ط': '..-',   'ظ': '-.--',
+      'ع': '---',   'غ': '..--',  'ف': '..-.',  'ق': '...---', 'ک': '-.-',
+      'گ': '--.-',  'ل': '.-..',  'م': '--',    'ن': '-.',    'و': '.--',
+      'ه': '.',     'ی': '..'
+    };
 
     // اعداد فارسی و عربی برای تبدیل خودکار به رقم لاتین قبل از رمزنگاری
     const PERSIAN_DIGITS = {
