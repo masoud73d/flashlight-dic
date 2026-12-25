@@ -144,7 +144,7 @@
           <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 flex flex-col justify-center gap-3">
             <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none">
               <span class="text-xs sm:text-sm font-medium text-slate-200">پخش صدای بوق مورس (Web Audio)</span>
-              <input id="soundToggle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+              <input id="soundToggle" type="checkbox" class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
             </label>
             <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none">
               <span class="text-xs sm:text-sm font-medium text-slate-200">نمایشگر مجازی (فقط پیش‌نمایش)</span>
@@ -835,8 +835,9 @@
         startBeepTone();
       };
       const deactivate = async () => {
-        stopBeepTone();
+        // صدا پس از خاموش شدن واقعی چراغ‌قوه قطع می‌شود تا پایان دو خروجی هماهنگ باشد.
         await setCameraTorch(false);
+        stopBeepTone();
         setVisualBeam(false, displaySym, 'وقفه');
       };
 
@@ -1051,8 +1052,8 @@
     pauseBtn.addEventListener('click', async () => {
       if (!isPlaying) return;
       isPaused = true;
-      stopBeepTone();
       await setCameraTorch(false);
+      stopBeepTone();
       setVisualBeam(false, '❚❚', 'مکث');
       syncControlButtons();
       updateStatus('ارسال مکث شد؛ با ادامه، بخش باقی‌مانده همان علامت ارسال می‌شود.', 'bg-amber-400');
