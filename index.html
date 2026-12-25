@@ -509,8 +509,10 @@
       return {
         wpm,
         dot: dotMs,
-        dash: dotMs * 3,
-        intraSymbolGap: dotMs,
+        // خط عمداً چهار برابر نقطه است تا چراغ‌قوه روی گوشی واضح‌تر دیده شود.
+        dash: dotMs * 4,
+        // مکث داخل هر حرف کمی بیشتر شده تا نقطه و خط از هم تفکیک شوند.
+        intraSymbolGap: Math.round(dotMs * 1.25),
         // فاصله ثابت یک‌ثانیه‌ای بین حروف؛ فاصله کلمات جداگانه حفظ می‌شود.
         charGap: 1000,
         wordGap: dotMs * 7
@@ -521,9 +523,9 @@
      * به‌روزرسانی برچسب سرعت و مدت زمان نقطه در رابط کاربری
      */
     function updateSpeedLabels() {
-      const { wpm, dot } = getTimingUnits();
+      const { wpm, dot, dash } = getTimingUnits();
       wpmValue.textContent = `${wpm} WPM`;
-      dotDurationText.textContent = `مدت نقطه: ${dot}ms`;
+      dotDurationText.textContent = `نقطه: ${dot}ms | خط: ${dash}ms`;
     }
 
     /**
